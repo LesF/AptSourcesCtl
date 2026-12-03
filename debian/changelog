@@ -1,3 +1,9 @@
+aptsourcesctl (0.2.0-1) unstable; urgency=medium
+
+  * Release 0.2.0.
+
+ -- LesF <lhf@xtra.co.nz>  Thu, 03 Dec 2026 19:55:20 +1300
+
 aptsourcesctl (0.1.0-1) unstable; urgency=medium
 
   * Initial release.

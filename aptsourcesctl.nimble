@@ -1,6 +1,6 @@
 # Package
 
-version       = "0.1.0"
+version       = "0.2.0"
 author        = "LesF"
 description   = "View and edit APT sources, keyrings and pinning (Qt 6 / KDE)"
 license       = "GPL-3.0-or-later"

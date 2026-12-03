@@ -24,3 +24,7 @@ Description: Qt 6 control panel for APT sources, keyrings and pinning
  .
  The GUI runs as the user; writes under /etc/apt go through a small
  privileged helper authorised with polkit (pkexec).
+ .
+ Before changing files the helper copies their previous versions to
+ /var/backups/aptsourcesctl (the 10 most recent sets are kept). These
+ backups are not removed when the package is removed or purged.

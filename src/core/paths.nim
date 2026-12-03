@@ -28,6 +28,10 @@ proc trustedGpgD*(p: AptPaths): string = p.etcApt / "trusted.gpg.d"
 proc trustedGpg*(p: AptPaths): string = p.etcApt / "trusted.gpg"
 proc usrShareKeyrings*(p: AptPaths): string = p.under("/usr/share/keyrings")
 proc osRelease*(p: AptPaths): string = p.under("/etc/os-release")
+proc backupRoot*(p: AptPaths): string =
+  ## Where the helper keeps copies of files before changing them.
+  ## Left in place when the package is removed or purged.
+  p.under("/var/backups/aptsourcesctl")
 
 proc releaseCodename*(p: AptPaths): string =
   ## VERSION_CODENAME from os-release, or "" if unknown.

@@ -1,0 +1,27 @@
+#!/bin/sh
+# postrm for aptsourcesctl: backups of APT files made by the helper are user
+# data and are deliberately left in place on remove and purge.
+set -e
+
+BACKUPS=/var/backups/aptsourcesctl
+
+case "$1" in
+    remove)
+        # Also runs first during "apt purge", so the notice appears once.
+        if [ -d "$BACKUPS" ]; then
+            echo "aptsourcesctl: backups of previous APT source files were kept in $BACKUPS"
+            echo "aptsourcesctl: delete that directory manually if they are no longer needed."
+        fi
+        ;;
+    purge|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
+

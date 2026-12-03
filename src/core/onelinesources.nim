@@ -29,7 +29,7 @@ type
     lines*: seq[OneLine]
     trailingNewline*: bool
 
-proc tokens(s: string): seq[string] =
+proc splitAptTokens*(s: string): seq[string] =
   ## Whitespace split that keeps `[...]` groups inside a token together
   ## (e.g. `cdrom:[Debian GNU/Linux 13 ...]/`).
   var cur = ""
@@ -68,7 +68,7 @@ proc parseEntry(body: string, enabled: bool, raw: string, ok: var bool): OneLine
       if eq <= 0: return
       opts.add (tok[0 ..< eq], tok[eq + 1 .. ^1])
     s = s[e + 1 .. ^1]
-  let toks = s.tokens
+  let toks = s.splitAptTokens
   if toks.len < 2: return
   let suite = toks[1]
   if toks.len == 2 and not suite.endsWith('/'): return

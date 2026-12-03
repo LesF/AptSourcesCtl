@@ -156,6 +156,23 @@ proc getDiffs*(self: AppState): seq[tuple[path: string, status: string, diff: st
 proc revertAll*(self: AppState) =
   self.reload()
 
+proc pendingOps*(self: AppState): seq[WriteOp] =
+  ## All unsaved changes as file operations for the privileged helper.
+  ## Paths are absolute; conversions write the new file before removing the old.
+  proc abs(p: string): string = normalizedPath(absolutePath(p))
+  for origPath, conv in self.converted:
+    result.add writeOp(abs(conv.path), conv.render)
+    result.add deleteOp(abs(origPath))
+  for p in self.deletedFiles:
+    if p notin self.converted:
+      result.add deleteOp(abs(p))
+  for f in self.sources:
+    if f.path notin self.deletedFiles and f.isModified:
+      result.add writeOp(abs(f.path), f.render)
+  for f in self.prefs:
+    if f.render != f.raw:
+      result.add writeOp(abs(f.path), f.render)
+
 proc issuesForEntry*(self: AppState, file: string, index: int): seq[Issue] =
   for iss in self.issues:
     if iss.file == file and iss.index == index:

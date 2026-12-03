@@ -1,16 +1,16 @@
 ## Main window for AptSourcesCtl in native system configuration panel style.
 
-import std/[strutils, os, sets, tables]
 import seaqt/[qmainwindow, qwidget, qvboxlayout, qhboxlayout, qlistwidget,
               qstackedwidget, qpushbutton, qmessagebox]
-import ../core
 import ./appstate
+import ../core/[paths, writeops]
 import ./widgets/statusbar
 import ./diffdialog
 import ./sourcesview
 import ./keyringsview
 import ./pinningview
 import ./diagnosticsview
+import ./privileged
 
 type
   MainWindow* = ref object
@@ -141,60 +141,26 @@ proc applyPendingChanges*(self: MainWindow) =
   if diffs.len == 0: return
 
   var w = QWidget(h: self.win.h, owned: false)
+  let backupRoot = self.state.paths.backupRoot
   let reply = QMessageBox.question(w, "Apply Changes",
     "Are you sure you want to commit " & $diffs.len &
-    " file change(s) to the system?",
+    " file change(s) to the system?\n\n" &
+    "The current versions of affected files will first be backed up to " &
+    backupRoot & " (the " & $MaxBackups & " most recent backups are kept).",
     "Apply", "Cancel")
   if reply != 0: return
 
-  var allOk = true
-  var errors: seq[string] = @[]
-
-  # 1. Process deletions
-  for p in self.state.deletedFiles:
-    try:
-      if p notin self.state.converted and fileExists(p):
-        removeFile(p)
-    except IOError as e:
-      allOk = false
-      errors.add "Failed to remove " & p & ": " & e.msg
-
-  # 2. Process converted files
-  for origPath, conv in self.state.converted:
-    try:
-      let dir = conv.path.parentDir
-      if not dirExists(dir):
-        createDir(dir)
-      writeFile(conv.path, conv.render)
-      if fileExists(origPath):
-        removeFile(origPath)
-    except IOError as e:
-      allOk = false
-      errors.add "Failed to convert " & origPath & " -> " & conv.path & ": " & e.msg
-
-  # 3. Process modified sources
-  for f in self.state.sources:
-    if f.path notin self.state.deletedFiles and f.isModified:
-      try:
-        writeFile(f.path, f.render)
-      except IOError as e:
-        allOk = false
-        errors.add "Failed to write " & f.path & ": " & e.msg
-
-  # 4. Process modified prefs
-  for f in self.state.prefs:
-    if f.render != f.raw:
-      try:
-        writeFile(f.path, f.render)
-      except IOError as e:
-        allOk = false
-        errors.add "Failed to write " & f.path & ": " & e.msg
-
-  if allOk:
-    discard QMessageBox.information(w, "Changes Applied",
-      "Successfully applied all modifications to APT configuration.")
+  let res = runHelper(self.state.paths, self.state.pendingOps())
+  if res.ok:
+    var msg = "Successfully applied all modifications to APT configuration."
+    if res.backupDir.len > 0:
+      msg.add "\n\nPrevious versions were saved to:\n" & res.backupDir &
+        "\n\nBackups are kept even if AptSourcesCtl is uninstalled; " &
+        "delete " & backupRoot & " manually if no longer needed."
+    discard QMessageBox.information(w, "Changes Applied", msg)
     self.state.reload()
+  elif res.cancelled:
+    discard QMessageBox.information(w, "Changes Not Applied", res.message)
   else:
     discard QMessageBox.critical(w, "Error Applying Changes",
-      "Some changes could not be applied:\n" & errors.join("\n") &
-      "\n\nMake sure you have write permissions or run with administrative privileges.")
+      "The changes could not be applied:\n\n" & res.message)

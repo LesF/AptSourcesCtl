@@ -1,66 +1,44 @@
 ## Privileged helper for AptSourcesCtl.
-## Run via pkexec to validate and atomically write APT configuration files.
+## Run via pkexec: reads a JSON list of write/delete operations on stdin,
+## validates every path against the managed APT files, then applies them
+## atomically (temp file + rename). Existing files are first copied to a
+## timestamped set under /var/backups/aptsourcesctl (newest 10 kept).
+##
+## Exit codes: 0 ok, 1 error (I/O or bad input), 2 path rejected,
+## 3 backup failed (nothing changed for 2 and 3).
 
-import std/[os, strutils, json]
-
-type
-  FileOp = object
-    action: string # "write" or "delete"
-    path: string
-    content: string
-
-proc validateSafePath(path: string, root = ""): bool =
-  let target = if root.len > 0: root / "etc/apt" else: "/etc/apt"
-  let norm = normalizedPath(absolutePath(path))
-  let targetNorm = normalizedPath(absolutePath(target))
-  norm.startsWith(targetNorm) and not norm.contains("..")
-
-proc applyPayload(root: string, operations: seq[FileOp]): int =
-  for op in operations:
-    if not validateSafePath(op.path, root):
-      stderr.writeLine("Security rejection: path outside /etc/apt: " & op.path)
-      return 2
-
-    case op.action
-    of "delete":
-      if fileExists(op.path):
-        removeFile(op.path)
-    of "write":
-      let dir = op.path.parentDir
-      if not dirExists(dir):
-        createDir(dir)
-      let tmpPath = op.path & ".tmp"
-      writeFile(tmpPath, op.content)
-      setFilePermissions(tmpPath, {fpUserRead, fpUserWrite, fpGroupRead, fpOthersRead})
-      moveFile(tmpPath, op.path)
-    else:
-      stderr.writeLine("Unknown action: " & op.action)
-      return 3
-  return 0
+import std/[os, strutils]
+import ./core/[paths, writeops]
 
 proc main() =
-  let root = getEnv("APTSOURCESCTL_ROOT", "")
   if paramCount() >= 1 and paramStr(1) in ["--help", "-h"]:
-    echo "AptSourcesCtl privileged helper - expects JSON list of operations on stdin"
+    echo "AptSourcesCtl privileged helper - expects a JSON list of operations on stdin"
     quit(0)
+
+  # A fake root is only honoured for unprivileged test/sandbox runs. Under
+  # pkexec (which also scrubs the environment) always operate on the real system.
+  let root =
+    if getEnv("PKEXEC_UID").len > 0: "/"
+    else: getEnv("APTSOURCESCTL_ROOT", "/")
 
   let input = stdin.readAll()
   if input.strip.len == 0:
     quit(0)
 
+  var ops: seq[WriteOp]
   try:
-    let node = parseJson(input)
-    var ops: seq[FileOp] = @[]
-    for item in node:
-      ops.add FileOp(
-        action: item["action"].getStr(),
-        path: item["path"].getStr(),
-        content: if item.hasKey("content"): item["content"].getStr() else: ""
-      )
-    quit(applyPayload(root, ops))
-  except Exception as e:
-    stderr.writeLine("Helper error: " & e.msg)
+    ops = parseWriteOps(input)
+  except CatchableError as e:
+    stderr.writeLine("Helper error: invalid payload: " & e.msg)
     quit(1)
+
+  let res = applyWriteOps(initAptPaths(root), ops)
+  if res.backupDir.len > 0:
+    stdout.writeLine(BackupLinePrefix & res.backupDir)
+    stdout.flushFile()
+  if res.msg.len > 0:
+    stderr.writeLine(res.msg)
+  quit(res.code)
 
 when isMainModule:
   main()

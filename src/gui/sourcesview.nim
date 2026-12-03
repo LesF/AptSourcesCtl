@@ -219,7 +219,7 @@ proc createSourcesView*(parent: QWidget, state: AppState): SourcesView =
           if sv.debCheck.isChecked(): types.add "deb"
           if sv.debSrcCheck.isChecked(): types.add "deb-src"
           e.types = types
-          e.uris = sv.uriEdit.text().strip.splitWhitespace
+          e.uris = sv.uriEdit.text().strip.splitAptTokens
           e.suites = sv.suiteEdit.text().strip.splitWhitespace
           e.components = sv.compEdit.text().strip.splitWhitespace
           e.signedBy = sv.signedByEdit.text().strip

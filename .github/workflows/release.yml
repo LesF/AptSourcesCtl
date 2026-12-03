@@ -6,10 +6,7 @@ permissions:
   contents: write
 jobs:
   deb:
-    strategy:
-      matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     container: debian:trixie
     steps:
       - name: Install build tools

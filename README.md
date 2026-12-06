@@ -20,6 +20,41 @@ This is an exercise in learning Nim and Qt, where I will go further and include 
   re-validates paths (only `sources.list`, `sources.list.d/`, `preferences`,
   `preferences.d/`), backs up, then atomically writes files under `/etc/apt`.
 
+### Pages
+
+**Repos** — lists every repository from `sources.list`, `sources.list.d/*.list`
+and deb822 `*.sources` files. Filter, enable/disable and edit entries, or
+translate a one-line `.list` file into deb822 format.
+
+![Repos page](docs/images/Screenshot_Repos.png)
+
+**Keys** — shows the keyrings used by APT and which sources reference them
+(`Signed-By`), with key details inspected via `gpg`.
+
+![Keys page](docs/images/Screenshot_Keys.png)
+
+**Pinning** — views and edits APT preferences (`preferences` and
+`preferences.d/`): package pins, origins/releases and priorities.
+
+![Pinning page](docs/images/Screenshot_Pinning.png)
+
+**Diag** — diagnostics and health checks across the configuration, such as
+duplicate sources, missing or unused keyrings, and malformed entries.
+
+![Diag page](docs/images/Screenshot_Diag.png)
+
+### Pending changes
+
+Edits made on any page are not written straight to disk. They are held in
+memory as pending modifications, and the bottom bar shows how many are
+unsaved. From there you can:
+
+- **Review Diff...** — open a unified diff of every affected file, comparing
+  the original on disk with the pending version.
+- **Revert** — discard all pending changes and return to the on-disk state.
+- **Apply Changes** — after confirmation, pass the pending writes to the
+  privileged helper (via `pkexec`), which backs up and then writes the files.
+
 ## Backups
 
 Before any file is overwritten or deleted, the helper copies its current

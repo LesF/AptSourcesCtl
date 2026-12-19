@@ -6,10 +6,12 @@ A KDE/Qt 6 control panel for viewing and editing APT configuration on Debian
 
 Written in [Nim](https://nim-lang.org) with [seaqt](https://github.com/seaqt/nim-seaqt) Qt Widgets bindings.
 
-## Motivation
+## Motivation/About
 
-I have used apt/sources as a data source while tinkering with other languages, mostly as a view-only resource, while learning UI tools or just passing time.
-This is an exercise in learning Nim and Qt, where I will go further and include updates to sources and managing keyrings.  I will update this comment if/when I believe it is safe to use on live sources, until then see APTSOURCESCTL_ROOT below.
+I have previously used apt/sources as a data source while learning or tinkering with new programming languages or UI tools, mostly as a view-only resource.
+This is an exercise in learning Nim and Qt, where I will go further and include updates to sources and managing keyrings.
+This tool appears to be safe to use on live sources, but my testing has mostly been done in sandbox mode (see instructions below).
+Before writing file changes the originals are backed up automatically, so it is easy to restore from changes.
 
 ## Design
 
